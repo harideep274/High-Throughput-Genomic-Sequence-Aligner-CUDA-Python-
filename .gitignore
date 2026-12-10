@@ -1,0 +1,20 @@
+__pycache__/
+*.pyc
+.venv/
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+# large genomic data must never be committed
+data/*
+!data/.gitkeep
+*.fa
+*.fasta
+*.fq
+*.fastq
+*.fa.gz
+*.fastq.gz
+*.bam
+*.sam
+.DS_Store
