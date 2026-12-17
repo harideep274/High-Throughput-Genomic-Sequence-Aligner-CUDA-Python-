@@ -47,8 +47,11 @@ class CudaSmithWatermanScorer:
             pair = cuda.grid(1)
             if pair >= pair_count:
                 return
-            rows[pair, 0, 0] = 0
-            rows[pair, 1, 0] = 0
+            # The retained scratch may contain a prior batch's values. Smith-
+            # Waterman starts with an all-zero boundary row on every pair.
+            for j in range(b_len[pair] + 1):
+                rows[pair, 0, j] = 0
+                rows[pair, 1, j] = 0
             best = 0
             for i in range(1, a_len[pair] + 1):
                 current = i & 1
