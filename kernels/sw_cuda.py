@@ -150,6 +150,8 @@ def smith_waterman_scores_cuda(
     max_scratch_bytes: int = 512 * 1024 * 1024,
 ) -> list[int]:
     """Compatibility helper that scores one batch with a temporary scorer."""
+    if len(sequences_a) != len(sequences_b):
+        raise ValueError("the two sequence batches must have the same number of records")
     if not sequences_a and not sequences_b:
         return []
     scorer = CudaSmithWatermanScorer(max_scratch_bytes=max_scratch_bytes)
