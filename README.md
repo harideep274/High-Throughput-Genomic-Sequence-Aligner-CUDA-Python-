@@ -1,11 +1,16 @@
 # genalign - High-Throughput Genomic Sequence Aligner (CUDA/Python)
 
-Zaalima Development internship, Project 2. Status: **Week 1 complete**.
+Zaalima Development internship, Project 2. Status: **Weeks 1–2 implemented**.
 
 ## Week 1 scope
 - Chunked, memory-mapped FASTA/FASTQ ingestion (`genalign.io`)
 - Pure-Python Smith-Waterman baseline = accuracy benchmark (`genalign.smith_waterman`)
 - Branch/commit rules separating Python from C/CUDA kernels (`docs/BRANCHING.md`)
+
+## Week 2 scope
+- CUDA score-only Smith-Waterman kernel for batches of paired sequences
+- Reusable host and device buffers that grow to fit larger batches
+- Optional parity checks against the CPU score baseline (`tests/test_cuda.py`)
 
 ## Quick start
 ```bash
@@ -14,6 +19,19 @@ pip install -e ".[dev]"
 pytest
 python scripts/demo.py
 ```
+
+For a CUDA-enabled machine, install the optional GPU dependency and run the
+paired-record demo. Records are paired by their order in the two FASTA files;
+use short reads or windows that fit in GPU memory.
+
+```bash
+pip install -e ".[gpu]"
+python scripts/demo_cuda.py data/reference.fa data/reads.fa --batch-size 64
+```
+
+The demo writes a CSV table of record IDs and local-alignment scores to stdout,
+and reports total throughput to stderr. Week 2 CUDA checks need a working
+Numba-compatible GPU and driver; they are skipped when no CUDA device is found.
 
 ## Usage
 ```python
@@ -25,6 +43,7 @@ print(smith_waterman("TGTTACGG", "GGTTGACTA").score)
 ```
 
 ## Roadmap
-- Week 2: Numba `@cuda.jit` kernels, memory pooling, parity tests vs baseline
 - Week 3: threaded I/O overlap, Cython BWT pre-filter, Rich dashboard
 - Week 4: benchmarks vs Bowtie2/BWA, VCF output, final report
+
+See [`docs/NEXT_7_DAYS.md`](docs/NEXT_7_DAYS.md) for the next commit-sized tasks.
