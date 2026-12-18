@@ -15,6 +15,17 @@ pytest
 python scripts/demo.py
 ```
 
+Before using the CUDA scoring branch, check whether this machine has the
+optional dependencies and a visible CUDA device:
+
+```bash
+python scripts/check_cuda.py
+```
+
+The checker exits with status `0` when CUDA is ready and `1` when a dependency,
+device, or driver is missing. On a CUDA-enabled machine, install the optional
+dependencies first with `pip install -e ".[gpu]"`.
+
 ## Usage
 ```python
 from genalign import FastaReader, smith_waterman
