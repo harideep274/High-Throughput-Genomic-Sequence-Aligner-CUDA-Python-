@@ -18,3 +18,12 @@ orchestration in separate pull requests as described in `BRANCHING.md`.
 Use generated or public test reads only; never commit large FASTA/FASTQ/BAM
 datasets. If a CUDA machine is unavailable on a planned day, make a useful
 CPU-side or documentation commit and keep the GPU validation task open.
+
+## Dec 21 progress
+
+The demo now has a `--check-inputs` mode that validates record pairing without
+loading CUDA, and reports the first unmatched record with both file paths. CLI
+checks passed for equal files with an empty sequence and for unequal record
+counts. Automated coverage is in `tests/test_demo_cuda.py`; pytest itself was
+not available on this host. Scoring valid inputs on a GPU remains pending CUDA
+hardware.
