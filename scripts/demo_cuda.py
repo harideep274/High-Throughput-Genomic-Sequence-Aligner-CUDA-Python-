@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import argparse
 import csv
-import itertools
 import sys
 import time
 from pathlib import Path
@@ -12,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT))
 
-from genalign.io import FastaReader  # noqa: E402
+from genalign.pairing import paired_fasta_batches  # noqa: E402
 
 
 def positive_int(value: str) -> int:
@@ -20,31 +19,6 @@ def positive_int(value: str) -> int:
     if parsed < 1:
         raise argparse.ArgumentTypeError("must be at least 1")
     return parsed
-
-
-def paired_batches(reference_path: str, query_path: str, batch_size: int):
-    """Yield paired FASTA record batches, reporting the first unmatched record."""
-    sentinel = object()
-    position = 0
-    with FastaReader(reference_path) as refs, FastaReader(query_path) as queries:
-        paired = itertools.zip_longest(iter(refs), iter(queries), fillvalue=sentinel)
-        while True:
-            batch = list(itertools.islice(paired, batch_size))
-            if not batch:
-                return
-            for offset, (ref, query) in enumerate(batch, start=1):
-                if ref is sentinel:
-                    raise ValueError(
-                        f"{query_path}: extra FASTA record at position {position + offset}; "
-                        f"record counts differ from {reference_path}"
-                    )
-                if query is sentinel:
-                    raise ValueError(
-                        f"{reference_path}: extra FASTA record at position {position + offset}; "
-                        f"record counts differ from {query_path}"
-                    )
-            position += len(batch)
-            yield batch
 
 
 def main() -> int:
@@ -65,7 +39,7 @@ def main() -> int:
     started = time.perf_counter()
     processed = 0
     try:
-        batches = paired_batches(args.reference, args.query, args.batch_size)
+        batches = paired_fasta_batches(args.reference, args.query, args.batch_size)
         if args.check_inputs:
             processed = sum(len(batch) for batch in batches)
             print(f"Input check passed: {processed:,} paired FASTA records", file=sys.stderr)
