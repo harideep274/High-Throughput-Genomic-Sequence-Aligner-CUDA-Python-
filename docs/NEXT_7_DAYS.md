@@ -27,3 +27,10 @@ checks passed for equal files with an empty sequence and for unequal record
 counts. Automated coverage is in `tests/test_demo_cuda.py`; pytest itself was
 not available on this host. Scoring valid inputs on a GPU remains pending CUDA
 hardware.
+
+## Dec 22 progress
+
+Added a CUDA benchmark command with configurable batch sizes, untimed warm-up
+batches, repeated full-file passes, and CSV pairs-per-second output. Help and
+invalid batch-size handling passed CPU-side checks. Actual GPU throughput
+remains unmeasured because this host has no CUDA device or driver.
