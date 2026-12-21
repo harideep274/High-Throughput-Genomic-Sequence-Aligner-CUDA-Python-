@@ -33,6 +33,19 @@ The demo writes a CSV table of record IDs and local-alignment scores to stdout,
 and reports total throughput to stderr. Week 2 CUDA checks need a working
 Numba-compatible GPU and driver; they are skipped when no CUDA device is found.
 
+To compare throughput across batch sizes, run the benchmark after installing
+the GPU extra:
+
+```bash
+python scripts/benchmark_cuda.py data/reference.fa data/reads.fa \
+  --batch-sizes 16,64,128 --warmup-batches 2 --repeats 5 > data/benchmark.csv
+```
+
+The benchmark warms each batch size before timing repeated full-file passes.
+Its CSV reports total pairs per second, including FASTA reading, host/device
+transfers, and kernel execution. Use the same files and machine when comparing
+batch sizes.
+
 ## Usage
 ```python
 from genalign import FastaReader, smith_waterman
