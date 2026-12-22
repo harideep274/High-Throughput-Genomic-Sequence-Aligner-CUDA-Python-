@@ -32,8 +32,10 @@ hardware.
 
 Updated the CUDA scratch check to account for the scorer’s retained pooled
 capacity, and added CPU-side estimators for retained host and device arrays.
-The estimates and examples are documented in `docs/CUDA_MEMORY.md`. Actual
-GPU memory profiling remains pending CUDA hardware.
+The estimates and examples are documented in `docs/CUDA_MEMORY.md`; pure CPU
+checks confirmed the example values and retained-capacity case. Automated
+coverage is in `tests/test_cuda_memory.py`, but pytest is unavailable here.
+Actual GPU memory profiling remains pending CUDA hardware.
 
 ## Dec 22 progress
 
