@@ -31,6 +31,22 @@ def estimate_cuda_host_bytes(pairs: int, max_a: int, max_b: int) -> int:
     return cap_pairs * (cap_a + cap_b + 8)
 
 
+def estimate_pooled_cuda_scratch_bytes(
+    current_pairs: int,
+    current_query_length: int,
+    batch_pairs: int,
+    max_query_length: int,
+) -> int:
+    """Estimate DP scratch after growing or reusing an existing scorer pool."""
+    current_pairs, _, current_query_length = _capacity_dimensions(
+        current_pairs, 0, current_query_length
+    )
+    batch_pairs, _, max_query_length = _capacity_dimensions(batch_pairs, 0, max_query_length)
+    cap_pairs = max(current_pairs, batch_pairs)
+    cap_query = max(current_query_length, max_query_length)
+    return cap_pairs * 2 * (cap_query + 1) * 4
+
+
 def _load_cuda():
     try:
         import numpy as np
@@ -132,10 +148,12 @@ class CudaSmithWatermanScorer:
         max_a = max(map(len, sequences_a), default=0)
         max_b = max(map(len, sequences_b), default=0)
         old_pairs, old_a, old_b = self._capacity
+        scratch_bytes = estimate_pooled_cuda_scratch_bytes(
+            old_pairs, old_b, batch_size, max_b
+        )
         cap_pairs, cap_a, cap_b = _capacity_dimensions(
             max(batch_size, old_pairs), max(max_a, old_a), max(max_b, old_b)
         )
-        scratch_bytes = cap_pairs * 2 * (cap_b + 1) * np.dtype(np.int32).itemsize
         if scratch_bytes > self.max_scratch_bytes:
             raise ValueError(
                 f"Pooled GPU DP scratch needs {scratch_bytes:,} bytes for capacity "
