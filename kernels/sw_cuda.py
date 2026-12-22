@@ -8,6 +8,29 @@ This is intended for batches of short reads, not chromosome-scale pairs.
 from __future__ import annotations
 
 
+def _capacity_dimensions(pairs: int, max_a: int, max_b: int) -> tuple[int, int, int]:
+    if min(pairs, max_a, max_b) < 0:
+        raise ValueError("batch size and sequence lengths must be non-negative")
+    return max(1, pairs), max(1, max_a), max(1, max_b)
+
+
+def estimate_cuda_device_bytes(pairs: int, max_a: int, max_b: int) -> int:
+    """Estimate persistent device arrays for a padded batch, in bytes.
+
+    Counts both ASCII input matrices, two int32 length arrays, one int32 score
+    array, and two int32 dynamic-programming rows per pair.
+    """
+    cap_pairs, cap_a, cap_b = _capacity_dimensions(pairs, max_a, max_b)
+    per_pair = cap_a + cap_b + 8 + 4 + 2 * (cap_b + 1) * 4
+    return cap_pairs * per_pair
+
+
+def estimate_cuda_host_bytes(pairs: int, max_a: int, max_b: int) -> int:
+    """Estimate retained host-side ASCII input and length arrays, in bytes."""
+    cap_pairs, cap_a, cap_b = _capacity_dimensions(pairs, max_a, max_b)
+    return cap_pairs * (cap_a + cap_b + 8)
+
+
 def _load_cuda():
     try:
         import numpy as np
@@ -77,9 +100,9 @@ class CudaSmithWatermanScorer:
         if pairs <= old_pairs and max_a <= old_a and max_b <= old_b:
             return
         np, cuda = self._np, self._cuda
-        cap_pairs = max(pairs, old_pairs)
-        cap_a = max(1, max_a, old_a)
-        cap_b = max(1, max_b, old_b)
+        cap_pairs, cap_a, cap_b = _capacity_dimensions(
+            max(pairs, old_pairs), max(max_a, old_a), max(max_b, old_b)
+        )
         self._buffers = (
             np.zeros((cap_pairs, cap_a), dtype=np.uint8),
             np.zeros((cap_pairs, cap_b), dtype=np.uint8),
@@ -108,10 +131,15 @@ class CudaSmithWatermanScorer:
         batch_size = len(sequences_a)
         max_a = max(map(len, sequences_a), default=0)
         max_b = max(map(len, sequences_b), default=0)
-        scratch_bytes = batch_size * 2 * (max_b + 1) * np.dtype(np.int32).itemsize
+        old_pairs, old_a, old_b = self._capacity
+        cap_pairs, cap_a, cap_b = _capacity_dimensions(
+            max(batch_size, old_pairs), max(max_a, old_a), max(max_b, old_b)
+        )
+        scratch_bytes = cap_pairs * 2 * (cap_b + 1) * np.dtype(np.int32).itemsize
         if scratch_bytes > self.max_scratch_bytes:
             raise ValueError(
-                f"GPU scratch needs {scratch_bytes:,} bytes; limit is "
+                f"Pooled GPU DP scratch needs {scratch_bytes:,} bytes for capacity "
+                f"({cap_pairs} pairs, query length {cap_b}); limit is "
                 f"{self.max_scratch_bytes:,}. Use smaller batches or shorter queries."
             )
         self._ensure_capacity(batch_size, max_a, max_b)
