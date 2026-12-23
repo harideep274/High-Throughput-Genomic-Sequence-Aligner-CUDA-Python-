@@ -31,7 +31,18 @@ python scripts/demo_cuda.py data/reference.fa data/reads.fa --batch-size 64
 
 The demo writes a CSV table of record IDs and local-alignment scores to stdout,
 and reports total throughput to stderr. Week 2 CUDA checks need a working
-Numba-compatible GPU and driver; they are skipped when no CUDA device is found.
+Numba-compatible GPU and driver. CPU-only input checks can run without a GPU.
+
+For paired FASTQ files, add the format and quality threshold options. A pair is
+kept only when both reads have a mean Phred+33 score at or above the threshold.
+
+```bash
+python scripts/demo_cuda.py data/reads_1.fastq data/reads_2.fastq \
+  --input-format fastq --min-mean-quality 20
+```
+
+Use `--check-inputs` to stream the FASTQ pairs and count accepted/filtered
+records without initializing CUDA.
 
 To compare throughput across batch sizes, run the benchmark after installing
 the GPU extra:
@@ -45,6 +56,19 @@ The benchmark warms each batch size before timing repeated full-file passes.
 Its CSV reports total pairs per second, including FASTA reading, host/device
 transfers, and kernel execution. Use the same files and machine when comparing
 batch sizes.
+
+The Python API also streams paired FASTQ records and filters at pair level.
+Both mates must meet the mean Phred+33 threshold for the pair to pass:
+
+```python
+from genalign import paired_fastq_batches
+
+with open("accepted-counts.txt", "w", encoding="utf-8") as report:
+    for accepted, filtered in paired_fastq_batches(
+        "data/reads_1.fastq", "data/reads_2.fastq", 128, min_mean_quality=20
+    ):
+        report.write(f"accepted={len(accepted)}, filtered={filtered}\n")
+```
 
 ## Usage
 ```python
