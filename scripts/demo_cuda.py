@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT))
 
-from genalign.pairing import paired_fasta_batches  # noqa: E402
+from genalign.pairing import paired_fasta_batches, paired_fastq_batches  # noqa: E402
 
 
 def positive_int(value: str) -> int:
@@ -30,24 +30,50 @@ def main() -> int:
     parser.add_argument("--batch-size", type=positive_int, default=64,
                         help="sequence pairs per GPU dispatch (default: 64)")
     parser.add_argument("--check-inputs", action="store_true",
-                        help="validate paired FASTA records without requiring CUDA")
+                        help="validate paired records without requiring CUDA")
+    parser.add_argument("--input-format", choices=("fasta", "fastq"), default="fasta",
+                        help="input format for both files (default: fasta)")
+    parser.add_argument("--min-mean-quality", type=float, default=None,
+                        help="FASTQ only: minimum mean Phred+33 score for each mate (default: 20)")
     parser.add_argument("--match", type=int, default=2)
     parser.add_argument("--mismatch", type=int, default=-1)
     parser.add_argument("--gap", type=int, default=-2)
     args = parser.parse_args()
+    if args.input_format == "fasta" and args.min_mean_quality is not None:
+        parser.error("--min-mean-quality can only be used with --input-format fastq")
 
     started = time.perf_counter()
     processed = 0
+    filtered = 0
     try:
-        batches = paired_fasta_batches(args.reference, args.query, args.batch_size)
+        if args.input_format == "fastq":
+            threshold = 20.0 if args.min_mean_quality is None else args.min_mean_quality
+            batches = paired_fastq_batches(
+                args.reference, args.query, args.batch_size,
+                min_mean_quality=threshold,
+            )
+        else:
+            batches = ((batch, 0) for batch in paired_fasta_batches(
+                args.reference, args.query, args.batch_size
+            ))
         if args.check_inputs:
-            processed = sum(len(batch) for batch in batches)
-            print(f"Input check passed: {processed:,} paired FASTA records", file=sys.stderr)
+            for batch, removed in batches:
+                processed += len(batch)
+                filtered += removed
+            if args.input_format == "fasta":
+                message = f"Input check passed: {processed:,} paired FASTA records"
+            else:
+                message = (f"Input check passed: {processed:,} FASTQ pairs pass; "
+                           f"{filtered:,} filtered")
+            print(message, file=sys.stderr)
             return 0
 
         scorer = None
         writer = csv.writer(sys.stdout)
-        for batch in batches:
+        for batch, removed in batches:
+            filtered += removed
+            if not batch:
+                continue
             if scorer is None:
                 from kernels.sw_cuda import CudaSmithWatermanScorer
 
@@ -70,7 +96,8 @@ def main() -> int:
 
     elapsed = time.perf_counter() - started
     rate = processed / elapsed if elapsed else 0.0
-    print(f"Scored {processed:,} sequence pairs in {elapsed:.2f}s ({rate:,.1f} pairs/s)",
+    print(f"Scored {processed:,} pairs in {elapsed:.2f}s ({rate:,.1f} pairs/s); "
+          f"filtered {filtered:,}",
           file=sys.stderr)
     return 0
 
