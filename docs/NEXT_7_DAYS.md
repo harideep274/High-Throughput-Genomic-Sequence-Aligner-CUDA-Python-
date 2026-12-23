@@ -28,6 +28,13 @@ counts. Automated coverage is in `tests/test_demo_cuda.py`; pytest itself was
 not available on this host. Scoring valid inputs on a GPU remains pending CUDA
 hardware.
 
+## Dec 22 progress
+
+Added a CUDA benchmark command with configurable batch sizes, untimed warm-up
+batches, repeated full-file passes, and CSV pairs-per-second output. Help and
+invalid batch-size handling passed CPU-side checks. Actual GPU throughput
+remains unmeasured because this host has no CUDA device or driver.
+
 ## Dec 23 progress
 
 Updated the CUDA scratch check to account for the scorer’s retained pooled
@@ -37,9 +44,9 @@ checks confirmed the example values and retained-capacity case. Automated
 coverage is in `tests/test_cuda_memory.py`, but pytest is unavailable here.
 Actual GPU memory profiling remains pending CUDA hardware.
 
-## Dec 22 progress
+## Dec 24 progress
 
-Added a CUDA benchmark command with configurable batch sizes, untimed warm-up
-batches, repeated full-file passes, and CSV pairs-per-second output. Help and
-invalid batch-size handling passed CPU-side checks. Actual GPU throughput
-remains unmeasured because this host has no CUDA device or driver.
+Added paired FASTQ batching with a Phred+33 mean-quality filter. Both mates
+must pass the threshold; rejected pair counts are reported separately. Small
+generated files were used for CPU-side checks; GPU scoring remains pending
+hardware and pytest is unavailable on this host.
