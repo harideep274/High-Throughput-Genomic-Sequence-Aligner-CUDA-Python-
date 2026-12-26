@@ -13,11 +13,26 @@ Zaalima Development internship, Project 2. Status: **Weeks 1–2 implemented**.
 - Optional parity checks against the CPU score baseline (`tests/test_cuda.py`)
 
 ## Quick start
+From the project folder in VS Code, you can run a small CPU demo immediately
+with Python 3.11 or newer; it does not require a CUDA GPU or package install:
+
+```bash
+python scripts/demo_cpu.py
+```
+
+To run the CPU aligner on two FASTA files paired by record order:
+
+```bash
+python scripts/demo_cpu.py --reference data/reference.fa --query data/reads.fa
+```
+
+The CPU baseline is meant for small examples and short reads. The CUDA commands
+below are for GPU-enabled machines.
+
 ```bash
 python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
 pip install -e ".[dev]"
 pytest
-python scripts/demo.py
 ```
 
 For a CUDA-enabled machine, install the optional GPU dependency and run the
